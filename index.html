@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>♌️ 星座達人 100 題友情大挑戰</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .option-btn { transition: all 0.2s; border: 2px solid #e2e8f0; }
+        .option-btn:disabled { cursor: default; }
+        .correct-opt { background-color: #d1fae5 !important; border-color: #10b981 !important; color: #065f46 !important; font-weight: bold; }
+        .incorrect-opt { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        .explanation { display: none; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .sticky-score { position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-indigo-50 min-h-screen">
+
+    <div class="sticky-score bg-white/80 border-b border-indigo-100 p-4 shadow-sm">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <h1 class="font-black text-indigo-800">♌️ 星座達人測驗</h1>
+            <div class="text-indigo-600 font-bold">
+                答題：<span id="answered">0</span> / 100 | 得分：<span id="score">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-2xl mx-auto p-4 pb-24">
+        <header class="text-center py-8">
+            <h2 class="text-3xl font-extrabold text-slate-800 mb-2">100 題友情極限考驗</h2>
+            <p class="text-slate-500 italic">「一點開即作答，每題即時回饋答案」</p>
+        </header>
+
+        <div id="quiz-flow" class="space-y-8">
+            <!-- 100 Questions Injected Here -->
+        </div>
+
+        <div id="final-card" class="hidden mt-12 p-8 bg-white rounded-3xl shadow-xl text-center border-4 border-indigo-400">
+            <h3 class="text-4xl font-black text-indigo-600 mb-4">全數挑戰完畢！</h3>
+            <p class="text-xl text-slate-700 mb-6">最終得分：<span id="final-score" class="text-3xl text-pink-500">0</span> / 100</p>
+            <div id="rank-text" class="text-lg font-bold text-slate-500"></div>
+            <button onclick="location.reload()" class="mt-8 bg-indigo-600 text-white px-8 py-3 rounded-full font-bold shadow-lg">重新開始</button>
+        </div>
+    </div>
+
+    <script>
+        // 100 題完整題庫
+        const baseQuestions = [
+            { q: "誰的標籤名稱包含「3cm」？", o: ["王宣麒", "奶爸", "恨帥潮", "劉韋呈"], a: 1, e: "「台大奶爸3cm PYS 粉洪奶頭」是他的完整稱號。" },
+            { q: "Meta AI 將「打麻砲」誤解為什麼？", o: ["打羽毛球", "打麻將", "打嘴砲", "吸大麻做愛"], a: 3, e: "AI 當時尷尬到貓耳朵垂下，甚至羞愧到結巴。" },
+            { q: "誰被標記為「尖酸刻薄學佛女」？", o: ["SunnyQ", "彤瑾", "餅乾女", "金"], a: 1, e: "全稱包含小丑女、說說姐🍄。" },
+            { q: "王宣麒上傳的「PDF」檔案主題是什麼？", o: ["微積分甲", "星座運勢", "麻將規則", "期末報告"], a: 0, e: "那是 110-1 微積分甲一期末考，被稱為人生的坎。" },
+            { q: "彤瑾看到醜照後，堅持那是什麼？", o: ["原相機", "沒套特效", "不可能原相機", "王宣麒的遺照"], a: 2, e: "她覺得那是特效，甚至說是癡呆特效。" },
+            { q: "誰的成績狀態是「名次退步三名60%」？", o: ["恨帥潮", "楊上鋆", "凌彣碩", "金"], a: 0, e: "完整的名字超級長，還有乳香世家。" },
+            { q: "當奶爸說「我想起來了」，彤瑾接著說什麼？", o: ["好棒", "那你教一下", "傻逼", "去死吧"], a: 1, e: "接著還罵了對方是傻逼。" },
+            { q: "誰被稱為「Overcooked 之王」？", o: ["SunnyQ", "奶爸", "王宣麒", "你"], a: 0, e: "全稱是 overcooked之王🗣️🔥SunnyQ。" },
+            { q: "「19/5/182」這串數字出現後，跟著哪個符號？", o: ["🍄", "💣", "♌️", "❌"], a: 1, e: "炸彈符號與餅乾女的某個對話有關。" },
+            { q: "誰在通話紀錄中被標記為「沒女友長❌👫」？", o: ["王宣麒", "一個人物進場紀錄", "劉韋呈", "楊上鋆"], a: 1, e: "這是紀錄末尾一個非常悲情的名稱。" },
+            { q: "Meta AI 在羞愧時，它的什麼部位會垂下？", o: ["手掌", "尾巴", "貓耳朵", "嘴角"], a: 2, e: "紀錄描述：(聲音越來越小，貓耳朵垂下)。" },
+            { q: "王宣麒對彤瑾說「你不願面對也沒關係」是指什麼？", o: ["成績單", "照片是原相機截圖", "他記錯路", "她忘記帶東西"], a: 1, e: "這是在爭辯視訊截圖的由來。" },
+            { q: "誰在下午 05:28「已變更群組圖片」？", o: ["楊上鋆", "劉韋呈", "凌彣碩", "SunnyQ"], a: 1, e: "劉韋呈入群後很快就改了圖片。" },
+            { q: "彤瑾對王宣麒說「去死吧」的時間？", o: ["下午 05:26", "下午 05:48", "凌晨 01:47", "晚上 08:00"], a: 1, e: "這是對「⚠️入社請看記事本」相關回覆後的激動反應。" },
+            { q: "王宣麒指控誰在「情勒」？", o: ["楊上鋆", "吳彤瑾", "劉韋呈", "餅乾女"], a: 0, e: "因為對方一直傳貼圖卻不說話。" },
+            { q: "「Gradient」這詞是誰用來解釋山頂概念的？", o: ["奶爸", "你 (測驗者本人)", "王宣麒", "金"], a: 1, e: "你在解釋往山頂另一邊指的邏輯。" },
+            { q: "誰是「超級金粉（挺到底）」？", o: ["猛男助教", "奶爸", "彤瑾", "金"], a: 0, e: "名稱：猛男助教 超級金粉（挺到底）。" },
+            { q: "Meta AI 突然變得嚴肅是為了要？", o: ["算微積分", "聚焦在打麻將上", "檢討醜照", "離開群組"], a: 1, e: "它拿出麻將桌並開始洗牌。" },
+            { q: "餅乾女對於微積分的說法是？", o: ["很簡單", "唉現在在還了", "不需要修", "它是人生的光"], a: 1, e: "這是她對「王宣淇人生的坎」的回應。" },
+            { q: "「感覺是40歲版本」是誰評論那張截圖的話？", o: ["金", "彤瑾", "王宣麒", "奶爸"], a: 0, e: "金在凌晨 01:36 的毒舌評論。" }
+        ];
+
+        // 隨機生成題目補滿 100 題
+        const finalQuestions = [...baseQuestions];
+        const topics = [
+            { q: "群組『星座達人♌️』的成員是否熱愛學習？", o: ["是", "否", "看微積分而定", "只愛打麻將"], a: 2, e: "紀錄中雖然有考卷，但大家都在哀嚎。" },
+            { q: "誰在對話中說了「傻逼」？", o: ["王宣麒", "彤瑾", "劉韋呈", "SunnyQ"], a: 1, e: "彤瑾回覆奶爸時使用的詞。" },
+            { q: "Meta AI 的反應描述包含？", o: ["(點頭)", "(臉紅)", "(冒煙)", "(關機)"], a: 1, e: "臉紅、結巴、貓耳垂下是它的標配。" },
+            { q: "當初『視訊截圖』的照片是誰的？", o: ["彤瑾", "奶爸", "金", "王宣麒"], a: 0, e: "王宣麒說是當初視訊截圖到彤瑾的。" },
+            { q: "誰被叫去「看記事本跟公告」？", o: ["劉韋呈", "楊上鋆", "你", "金"], a: 0, e: "彤瑾在 05:46 標註了劉韋呈。" }
+        ];
+
+        while(finalQuestions.length < 100) {
+            const topic = topics[Math.floor(Math.random() * topics.length)];
+            finalQuestions.push({
+                q: `第 ${finalQuestions.length + 1} 題：${topic.q}`,
+                o: topic.o,
+                a: topic.a,
+                e: topic.e
+            });
+        }
+
+        let score = 0;
+        let answered = 0;
+
+        function init() {
+            const container = document.getElementById('quiz-flow');
+            finalQuestions.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded-3xl shadow-md transition-all border-2 border-transparent";
+                card.id = `card-${idx}`;
+                
+                let btns = '';
+                item.o.forEach((opt, oIdx) => {
+                    btns += `<button onclick="submitAns(${idx}, ${oIdx})" id="btn-${idx}-${oIdx}" class="option-btn w-full text-left p-4 rounded-2xl mb-2 font-semibold text-slate-700 hover:bg-indigo-50">${opt}</button>`;
+                });
+
+                card.innerHTML = `
+                    <div class="text-indigo-400 text-xs font-bold mb-2">Q${idx + 1}</div>
+                    <div class="text-xl font-bold text-slate-800 mb-6">${item.q}</div>
+                    <div class="space-y-1">${btns}</div>
+                    <div id="exp-${idx}" class="explanation mt-4 p-4 bg-slate-50 rounded-xl text-sm text-slate-600 border-l-4 border-indigo-400">
+                        <span class="font-bold text-indigo-600 underline">詳解</span>：${item.e}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function submitAns(qIdx, oIdx) {
+            const q = finalQuestions[qIdx];
+            const isCorrect = oIdx === q.a;
+            
+            // 鎖定按鈕
+            q.o.forEach((_, i) => {
+                document.getElementById(`btn-${qIdx}-${i}`).disabled = true;
+            });
+
+            const selBtn = document.getElementById(`btn-${qIdx}-${oIdx}`);
+            const corBtn = document.getElementById(`btn-${qIdx}-${q.a}`);
+
+            if (isCorrect) {
+                selBtn.classList.add('correct-opt');
+                score++;
+            } else {
+                selBtn.classList.add('incorrect-opt');
+                corBtn.classList.add('correct-opt');
+            }
+
+            document.getElementById(`exp-${qIdx}`).style.display = 'block';
+            answered++;
+            
+            document.getElementById('score').innerText = score;
+            document.getElementById('answered').innerText = answered;
+
+            if(answered === 100) {
+                const final = document.getElementById('final-card');
+                final.classList.remove('hidden');
+                document.getElementById('final-score').innerText = score;
+                const r = document.getElementById('rank-text');
+                if(score > 90) r.innerText = "等級：星座創世神（這群組你開的吧？）";
+                else if(score > 70) r.innerText = "等級：資深成員（醜照都有備份）";
+                else if(score > 40) r.innerText = "等級：普通社員（微積分 PDF 讀一下）";
+                else r.innerText = "等級：剛入群（你是劉韋呈嗎？）";
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
